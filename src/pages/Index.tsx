@@ -214,7 +214,7 @@ const Index = () => {
       <footer className="border-t mt-8 py-4">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
           <p>Controlador de Pagamentos - Comprinha Mensal da TI</p>
-          <p className="text-xs mt-1">Token de acesso: TI-COMPRINHA-2026</p>
+          
         </div>
       </footer>
     </div>

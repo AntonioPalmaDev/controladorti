@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { AuthState } from '@/types/payment';
 
 const AUTH_KEY = 'ti-payments-auth';
-const VALID_TOKEN = 'TI-COMPRINHA-2026'; // Token fixo de autenticação
+const VALID_TOKEN = '5XsflECT8RmCmKdxHuMFBtgJmqi1bzzBgDJDZK7hcBhoyRV9s2eOVyA6lqJQ74v1'; 
 
 export function useAuth() {
   const [authState, setAuthState] = useState<AuthState>({
