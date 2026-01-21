@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Payment } from '@/types/payment';
+import { Pagamento, Colaborador } from '@/types/payment';
 import { StatusBadge } from './StatusBadge';
 import { ReceiptIndicator } from './ReceiptIndicator';
-import { PaymentForm } from './PaymentForm';
+import { PagamentoForm } from './PagamentoForm';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -26,23 +26,27 @@ import { Edit, Trash2, Plus, FileSpreadsheet } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-interface PaymentTableProps {
-  payments: Payment[];
+interface PagamentoTableProps {
+  pagamentos: Pagamento[];
+  colaboradores: Colaborador[];
   isAuthenticated: boolean;
-  onAdd: (payment: Omit<Payment, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  onUpdate: (id: string, updates: Partial<Payment>) => void;
-  onDelete: (id: string) => void;
+  onAdd: (pagamento: Omit<Pagamento, 'id' | 'created_at' | 'updated_at' | 'colaborador'>) => Promise<void>;
+  onUpdate: (id: string, updates: Partial<Pagamento>) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onUpload: (file: File) => Promise<string>;
 }
 
-export function PaymentTable({
-  payments,
+export function PagamentoTable({
+  pagamentos,
+  colaboradores,
   isAuthenticated,
   onAdd,
   onUpdate,
   onDelete,
-}: PaymentTableProps) {
+  onUpload,
+}: PagamentoTableProps) {
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
+  const [editingPagamento, setEditingPagamento] = useState<Pagamento | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const formatDate = (dateString: string | null) => {
@@ -54,13 +58,11 @@ export function PaymentTable({
     }
   };
 
-  const sortedPayments = [...payments].sort((a, b) => {
-    // Sort by reference month (newest first), then by name
-    const [monthA, yearA] = a.referenceMonth.split('/').map(Number);
-    const [monthB, yearB] = b.referenceMonth.split('/').map(Number);
-    if (yearB !== yearA) return yearB - yearA;
-    if (monthB !== monthA) return monthB - monthA;
-    return a.payerName.localeCompare(b.payerName);
+  const sortedPagamentos = [...pagamentos].sort((a, b) => {
+    // Sort by collaborator name
+    const nameA = a.colaborador?.nome || '';
+    const nameB = b.colaborador?.nome || '';
+    return nameA.localeCompare(nameB);
   });
 
   return (
@@ -79,10 +81,7 @@ export function PaymentTable({
           <TableHeader>
             <TableRow className="table-header hover:bg-table-header">
               <TableHead className="text-table-header-foreground font-semibold">
-                Nome do Pagador
-              </TableHead>
-              <TableHead className="text-table-header-foreground font-semibold">
-                Mês/Ano
+                Colaborador
               </TableHead>
               <TableHead className="text-table-header-foreground font-semibold">
                 Data Pagamento
@@ -104,10 +103,10 @@ export function PaymentTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {sortedPayments.length === 0 ? (
+            {sortedPagamentos.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={isAuthenticated ? 7 : 6}
+                  colSpan={isAuthenticated ? 6 : 5}
                   className="h-32 text-center"
                 >
                   <div className="flex flex-col items-center justify-center text-muted-foreground">
@@ -115,34 +114,36 @@ export function PaymentTable({
                     <p>Nenhum registro encontrado</p>
                     {isAuthenticated && (
                       <p className="text-sm">
-                        Clique em "Novo Registro" para adicionar
+                        Clique em "Novo Registro" ou gere os pagamentos do mês
                       </p>
                     )}
                   </div>
                 </TableCell>
               </TableRow>
             ) : (
-              sortedPayments.map((payment, index) => (
+              sortedPagamentos.map((pagamento, index) => (
                 <TableRow
-                  key={payment.id}
+                  key={pagamento.id}
                   className={index % 2 === 0 ? 'table-row-even' : 'table-row-odd'}
                 >
                   <TableCell className="font-medium">
-                    {payment.payerName}
+                    {pagamento.colaborador?.nome || 'Colaborador não encontrado'}
+                    {pagamento.colaborador && !pagamento.colaborador.ativo && (
+                      <span className="ml-2 text-xs text-muted-foreground">(inativo)</span>
+                    )}
                   </TableCell>
-                  <TableCell>{payment.referenceMonth}</TableCell>
-                  <TableCell>{formatDate(payment.paymentDate)}</TableCell>
+                  <TableCell>{formatDate(pagamento.data_pagamento)}</TableCell>
                   <TableCell>
-                    <StatusBadge status={payment.status} />
+                    <StatusBadge status={pagamento.status} />
                   </TableCell>
                   <TableCell>
                     <ReceiptIndicator
-                      receipt={payment.receipt}
-                      fileName={payment.receiptFileName}
+                      receipt={pagamento.comprovante_url}
+                      fileName={pagamento.comprovante_nome}
                     />
                   </TableCell>
                   <TableCell className="max-w-[200px] truncate">
-                    {payment.notes || '-'}
+                    {pagamento.observacoes || '-'}
                   </TableCell>
                   {isAuthenticated && (
                     <TableCell>
@@ -150,7 +151,7 @@ export function PaymentTable({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => setEditingPayment(payment)}
+                          onClick={() => setEditingPagamento(pagamento)}
                           className="h-8 w-8 p-0"
                         >
                           <Edit className="h-4 w-4" />
@@ -158,7 +159,7 @@ export function PaymentTable({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => setDeletingId(payment.id)}
+                          onClick={() => setDeletingId(pagamento.id)}
                           className="h-8 w-8 p-0 text-destructive hover:text-destructive"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -174,23 +175,27 @@ export function PaymentTable({
       </div>
 
       {/* Add Payment Modal */}
-      <PaymentForm
+      <PagamentoForm
         isOpen={isAddOpen}
         onClose={() => setIsAddOpen(false)}
         onSubmit={onAdd}
+        onUpload={onUpload}
+        colaboradores={colaboradores}
         title="Novo Registro de Pagamento"
       />
 
       {/* Edit Payment Modal */}
-      {editingPayment && (
-        <PaymentForm
+      {editingPagamento && (
+        <PagamentoForm
           isOpen={true}
-          onClose={() => setEditingPayment(null)}
-          onSubmit={(data) => {
-            onUpdate(editingPayment.id, data);
-            setEditingPayment(null);
+          onClose={() => setEditingPagamento(null)}
+          onSubmit={async (data) => {
+            await onUpdate(editingPagamento.id, data);
+            setEditingPagamento(null);
           }}
-          initialData={editingPayment}
+          onUpload={onUpload}
+          initialData={editingPagamento}
+          colaboradores={colaboradores}
           title="Editar Registro de Pagamento"
         />
       )}
