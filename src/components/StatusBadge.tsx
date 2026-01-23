@@ -6,7 +6,7 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  if (status === 'paid') {
+  if (status === 'pago') {
     return (
       <span className="status-paid inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium">
         <Check className="h-3 w-3" />
