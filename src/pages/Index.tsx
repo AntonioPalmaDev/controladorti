@@ -1,21 +1,27 @@
 import { useState, useEffect } from 'react';
 import { usePagamentos } from '@/hooks/usePagamentos';
 import { useColaboradores } from '@/hooks/useColaboradores';
+import { useDevedores } from '@/hooks/useDevedores';
+import { useConfiguracao } from '@/hooks/useConfiguracao';
 import { useAuth } from '@/hooks/useAuth';
-import { getCurrentMonthReference } from '@/types/payment';
+import { getCurrentMonthReference, getPreviousMonthReference } from '@/types/payment';
 import { PagamentoTable } from '@/components/PagamentoTable';
 import { ColaboradorManager } from '@/components/ColaboradorManager';
 import { MonthFilter } from '@/components/MonthFilter';
 import { TokenLogin } from '@/components/TokenLogin';
+import { DevedoresSection } from '@/components/DevedoresSection';
+import { ValorMensalDisplay } from '@/components/ValorMensalDisplay';
 import { Button } from '@/components/ui/button';
-import { Wallet, Eye, EyeOff, Users, RefreshCw, Loader2 } from 'lucide-react';
+import { Wallet, Eye, EyeOff, Users, RefreshCw, Loader2, AlertTriangle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 const Index = () => {
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthReference());
   const [isColabManagerOpen, setIsColabManagerOpen] = useState(false);
+  const [isDevedoresOpen, setIsDevedoresOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const { isAuthenticated, login, logout } = useAuth();
+  const { isAuthenticated, isMaster, login, logout } = useAuth();
   const {
     colaboradores,
     activeColaboradores,
@@ -37,6 +43,21 @@ const Index = () => {
     triggerMonthlyReset,
   } = usePagamentos(selectedMonth);
 
+  const {
+    devedores,
+    loading: devedoresLoading,
+    stats: devedoresStats,
+    addDevedor,
+    updateDevedorStatus,
+    deleteDevedor,
+  } = useDevedores();
+
+  const {
+    valorMensal,
+    loading: configLoading,
+    setValorMensal,
+  } = useConfiguracao(selectedMonth);
+
   // Auto-generate payments on first load of current month
   useEffect(() => {
     const currentMonth = getCurrentMonthReference();
@@ -47,6 +68,27 @@ const Index = () => {
       triggerMonthlyReset();
     }
   }, [loading, availableMonths, colaboradores.length, triggerMonthlyReset]);
+
+  // Check for debtors when month changes (previous month pending payments)
+  useEffect(() => {
+    const checkForDebtors = async () => {
+      const prevMonth = getPreviousMonthReference();
+      
+      // Get pending payments from previous month
+      const pendingPrev = pagamentos.filter(
+        p => p.mes_referencia === prevMonth && p.status === 'pendente'
+      );
+      
+      // Add them to devedores if not already there
+      for (const pag of pendingPrev) {
+        await addDevedor(pag.colaborador_id, prevMonth);
+      }
+    };
+    
+    if (!loading && selectedMonth === getCurrentMonthReference()) {
+      checkForDebtors();
+    }
+  }, [loading, selectedMonth, pagamentos, addDevedor]);
 
   const handleGeneratePayments = async () => {
     setIsGenerating(true);
@@ -96,6 +138,16 @@ const Index = () => {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-6">
+        {/* Monthly Amount Display */}
+        <div className="mb-6">
+          <ValorMensalDisplay
+            valor={valorMensal}
+            canEdit={isMaster}
+            loading={configLoading}
+            onSave={setValorMensal}
+          />
+        </div>
+
         {/* Controls Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-4">
@@ -110,7 +162,7 @@ const Index = () => {
           </div>
           
           {isAuthenticated && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <Button
                 variant="outline"
                 onClick={handleGeneratePayments}
@@ -132,6 +184,23 @@ const Index = () => {
                 <Users className="h-4 w-4" />
                 Colaboradores
               </Button>
+              
+              {/* Debtors button - only for Master */}
+              {isMaster && (
+                <Button
+                  variant="outline"
+                  onClick={() => setIsDevedoresOpen(true)}
+                  className="gap-2 border-destructive/50 hover:bg-destructive/10"
+                >
+                  <AlertTriangle className="h-4 w-4 text-destructive" />
+                  Devedores
+                  {devedoresStats.devendo > 0 && (
+                    <Badge variant="destructive" className="ml-1">
+                      {devedoresStats.devendo}
+                    </Badge>
+                  )}
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -163,15 +232,24 @@ const Index = () => {
           <div
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
               isAuthenticated
-                ? 'bg-success/10 text-success'
+                ? isMaster
+                  ? 'bg-primary/10 text-primary'
+                  : 'bg-success/10 text-success'
                 : 'bg-muted text-muted-foreground'
             }`}
           >
             {isAuthenticated ? (
-              <>
-                <Eye className="h-4 w-4" />
-                Modo Edição - Você pode adicionar, editar e excluir registros
-              </>
+              isMaster ? (
+                <>
+                  <Eye className="h-4 w-4" />
+                  Modo Master - Acesso completo ao sistema
+                </>
+              ) : (
+                <>
+                  <Eye className="h-4 w-4" />
+                  Modo Edição - Você pode adicionar, editar e excluir registros
+                </>
+              )
             ) : (
               <>
                 <EyeOff className="h-4 w-4" />
@@ -210,11 +288,22 @@ const Index = () => {
         onDelete={deleteColaborador}
       />
 
+      {/* Devedores Section - Only for Master */}
+      {isMaster && (
+        <DevedoresSection
+          isOpen={isDevedoresOpen}
+          onClose={() => setIsDevedoresOpen(false)}
+          devedores={devedores}
+          loading={devedoresLoading}
+          onUpdateStatus={updateDevedorStatus}
+          onDelete={deleteDevedor}
+        />
+      )}
+
       {/* Footer */}
       <footer className="border-t mt-8 py-4">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
           <p>Controlador de Pagamentos - Comprinha Mensal da TI</p>
-    
         </div>
       </footer>
     </div>
