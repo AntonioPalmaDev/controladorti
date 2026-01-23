@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Pagamento, PaymentStatus, Colaborador, getCurrentMonthReference } from '@/types/payment';
 import { ColaboradorSelect } from './ColaboradorSelect';
+import { PaymentStatusButtons } from './PaymentStatusButtons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,13 +13,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Upload, X, Loader2 } from 'lucide-react';
 
 interface PagamentoFormProps {
@@ -186,18 +180,10 @@ export function PagamentoForm({
 
           <div className="space-y-2">
             <Label>Status</Label>
-            <Select
+            <PaymentStatusButtons
               value={status}
-              onValueChange={(value: PaymentStatus) => setStatus(value)}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="pendente">Pendente</SelectItem>
-                <SelectItem value="pago">Pago</SelectItem>
-              </SelectContent>
-            </Select>
+              onChange={setStatus}
+            />
           </div>
 
           <div className="space-y-2">

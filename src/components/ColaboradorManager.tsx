@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Switch } from '@/components/ui/switch';
 import { Edit, Trash2, Plus, Users } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface ColaboradorManagerProps {
   isOpen: boolean;
@@ -54,6 +55,16 @@ export function ColaboradorManager({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [nome, setNome] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Sort collaborators: active first (alphabetically), then inactive (alphabetically)
+  const sortedColaboradores = [...colaboradores].sort((a, b) => {
+    // First sort by active status (active first)
+    if (a.ativo !== b.ativo) {
+      return a.ativo ? -1 : 1;
+    }
+    // Then sort alphabetically by name
+    return a.nome.localeCompare(b.nome);
+  });
 
   const handleAdd = async () => {
     if (!nome.trim()) return;
@@ -131,17 +142,29 @@ export function ColaboradorManager({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {colaboradores.length === 0 ? (
+                  {sortedColaboradores.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
                         Nenhum colaborador cadastrado
                       </TableCell>
                     </TableRow>
                   ) : (
-                    colaboradores.map((colaborador) => (
-                      <TableRow key={colaborador.id}>
-                        <TableCell className={!colaborador.ativo ? 'text-muted-foreground' : ''}>
+                    sortedColaboradores.map((colaborador) => (
+                      <TableRow 
+                        key={colaborador.id}
+                        className={cn(
+                          "transition-opacity",
+                          !colaborador.ativo && "opacity-50"
+                        )}
+                      >
+                        <TableCell className={cn(
+                          "font-medium",
+                          !colaborador.ativo && 'text-muted-foreground italic'
+                        )}>
                           {colaborador.nome}
+                          {!colaborador.ativo && (
+                            <span className="ml-2 text-xs text-muted-foreground">(inativo)</span>
+                          )}
                         </TableCell>
                         <TableCell>
                           <Switch
