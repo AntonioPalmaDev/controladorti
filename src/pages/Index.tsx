@@ -12,6 +12,7 @@ import { TokenLogin } from '@/components/TokenLogin';
 import { DevedoresSection } from '@/components/DevedoresSection';
 import { ValorMensalDisplay } from '@/components/ValorMensalDisplay';
 import { Button } from '@/components/ui/button';
+import { PixKeyButton } from '@/components/PixKeyButton';
 import { Wallet, Eye, EyeOff, Users, RefreshCw, Loader2, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
@@ -54,8 +55,10 @@ const Index = () => {
 
   const {
     valorMensal,
+    chavePix,
     loading: configLoading,
     setValorMensal,
+    setChavePix,
   } = useConfiguracao(selectedMonth);
 
   // Auto-generate payments on first load of current month
@@ -185,6 +188,11 @@ const Index = () => {
                 Colaboradores
               </Button>
               
+              <PixKeyButton
+                pixKey={chavePix}
+                canEdit={isMaster}
+                onSave={setChavePix}
+              />
               {/* Debtors button - only for Master */}
               {isMaster && (
                 <Button
@@ -286,6 +294,7 @@ const Index = () => {
         onUpdate={updateColaborador}
         onToggleAtivo={toggleColaboradorAtivo}
         onDelete={deleteColaborador}
+        isMaster={isMaster}
       />
 
       {/* Devedores Section - Only for Master */}

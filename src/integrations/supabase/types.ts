@@ -40,6 +40,7 @@ export type Database = {
       }
       configuracao_mensal: {
         Row: {
+          chave_pix: string | null
           created_at: string
           id: string
           mes_referencia: string
@@ -47,6 +48,7 @@ export type Database = {
           valor_mensal: number
         }
         Insert: {
+          chave_pix?: string | null
           created_at?: string
           id?: string
           mes_referencia: string
@@ -54,6 +56,7 @@ export type Database = {
           valor_mensal?: number
         }
         Update: {
+          chave_pix?: string | null
           created_at?: string
           id?: string
           mes_referencia?: string

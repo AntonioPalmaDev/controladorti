@@ -39,6 +39,7 @@ interface ColaboradorManagerProps {
   onUpdate: (id: string, updates: Partial<Colaborador>) => Promise<void>;
   onToggleAtivo: (id: string, ativo: boolean) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  isMaster: boolean;
 }
 
 export function ColaboradorManager({
@@ -49,6 +50,7 @@ export function ColaboradorManager({
   onUpdate,
   onToggleAtivo,
   onDelete,
+  isMaster,
 }: ColaboradorManagerProps) {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -182,14 +184,16 @@ export function ColaboradorManager({
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setDeletingId(colaborador.id)}
-                              className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            {isMaster && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setDeletingId(colaborador.id)}
+                                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>
