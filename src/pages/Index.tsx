@@ -164,35 +164,37 @@ const Index = () => {
             </h2>
           </div>
           
-          {isAuthenticated && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <Button
-                variant="outline"
-                onClick={handleGeneratePayments}
-                disabled={isGenerating}
-                className="gap-2"
-              >
-                {isGenerating ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4" />
-                )}
-                Gerar Mês Atual
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setIsColabManagerOpen(true)}
-                className="gap-2"
-              >
-                <Users className="h-4 w-4" />
-                Colaboradores
-              </Button>
-              
-              <PixKeyButton
-                pixKey={chavePix}
-                canEdit={isMaster}
-                onSave={setChavePix}
-              />
+          <div className="flex items-center gap-2 flex-wrap">
+            <PixKeyButton
+              pixKey={chavePix}
+              canEdit={isMaster}
+              onSave={setChavePix}
+            />
+            {isAuthenticated && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={handleGeneratePayments}
+                  disabled={isGenerating}
+                  className="gap-2"
+                >
+                  {isGenerating ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" />
+                  )}
+                  Gerar Mês Atual
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsColabManagerOpen(true)}
+                  className="gap-2"
+                >
+                  <Users className="h-4 w-4" />
+                  Colaboradores
+                </Button>
+              </>
+            )}
               {/* Debtors button - only for Master */}
               {isMaster && (
                 <Button
@@ -209,8 +211,7 @@ const Index = () => {
                   )}
                 </Button>
               )}
-            </div>
-          )}
+          </div>
         </div>
 
         {/* Stats Bar */}
