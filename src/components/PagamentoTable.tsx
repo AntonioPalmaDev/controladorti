@@ -52,7 +52,10 @@ export function PagamentoTable({
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '-';
     try {
-      return format(new Date(dateString), 'dd/MM/yyyy', { locale: ptBR });
+      // Parse as local date to avoid timezone offset issues
+      const [year, month, day] = dateString.split('-').map(Number);
+      const date = new Date(year, month - 1, day);
+      return format(date, 'dd/MM/yyyy', { locale: ptBR });
     } catch {
       return dateString;
     }

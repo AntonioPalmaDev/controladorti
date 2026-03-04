@@ -98,11 +98,62 @@ export function useConfiguracao(mesReferencia?: string) {
     }
   };
 
+  const setChavePix = async (chave: string) => {
+    try {
+      if (configuracao) {
+        const { data, error } = await supabase
+          .from('configuracao_mensal')
+          .update({ chave_pix: chave } as any)
+          .eq('id', configuracao.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+        setConfiguracao({
+          ...data,
+          valor_mensal: parseFloat(String(data.valor_mensal)),
+        });
+      } else {
+        const { data, error } = await supabase
+          .from('configuracao_mensal')
+          .insert({
+            mes_referencia: mes,
+            valor_mensal: 0,
+            chave_pix: chave,
+          } as any)
+          .select()
+          .single();
+
+        if (error) throw error;
+        setConfiguracao({
+          ...data,
+          valor_mensal: parseFloat(String(data.valor_mensal)),
+        });
+      }
+      
+      toast({
+        title: 'Chave Pix atualizada',
+        description: 'A chave Pix foi salva com sucesso.',
+      });
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+      console.error('Error setting chave pix:', error);
+      toast({
+        title: 'Erro ao atualizar chave Pix',
+        description: errorMessage,
+        variant: 'destructive',
+      });
+      throw error;
+    }
+  };
+
   return {
     configuracao,
     valorMensal: configuracao?.valor_mensal ?? 0,
+    chavePix: (configuracao as any)?.chave_pix ?? null,
     loading,
     setValorMensal,
+    setChavePix,
     refetch: fetchConfiguracao,
   };
 }
